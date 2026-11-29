@@ -101,13 +101,13 @@
       <div class="row g-4 justify-content-center mt-3">
         <div class="col-6 col-md-3">
           <div class="mk-stat-card text-center p-4">
-            <div class="mk-stat-num">20+</div>
+            <div class="mk-stat-num">30+</div>
             <div class="mk-stat-label">Shows realizados</div>
           </div>
         </div>
         <div class="col-6 col-md-3">
           <div class="mk-stat-card text-center p-4">
-            <div class="mk-stat-num">5</div>
+            <div class="mk-stat-num">9</div>
             <div class="mk-stat-label">Años de experiencia</div>
           </div>
         </div>
@@ -357,17 +357,16 @@
                   <input type="email" class="form-control mk-input" id="rEmail" placeholder="maria@email.com" />
                 </div>
                 <div class="col-12">
-                  <label class="mk-form-label">Tu teléfono</label>
+                                    <label class="mk-form-label">Tu teléfono</label>
                   <div class="d-flex">
-                    <span class="mk-input d-flex align-items-center px-3"
-                          style="border-right:none;background:#f5f5f5!important;color:var(--gris);font-size:14px;white-space:nowrap;">
-                      +503
-                    </span>
+                    <input type="tel" class="form-control mk-input mk-input-codigo" id="rCodigo"
+                           value="+503" maxlength="5" inputmode="numeric" aria-label="Código de país"
+                           style="border-right:none;" />
                     <input type="tel" class="form-control mk-input" id="rTelefono"
-                           placeholder="7000 0000" maxlength="9"
+                           placeholder="7000 0000" maxlength="10" inputmode="numeric"
                            style="border-left:none;" />
                   </div>
-                  <small style="font-size:11px;color:var(--gris);">Solo El Salvador · 8 dígitos</small>
+                  <small id="rTelHint" style="font-size:11px;color:var(--gris);">El Salvador · 8 dígitos</small>
                 </div>
               </div>
               <div class="mk-resumen mb-3" id="resumen"></div>
@@ -486,7 +485,18 @@
   </section>
 
   <!-- FOOTER -->
-  <footer class="mk-footer text-center py-4">
+    <footer class="mk-footer text-center py-4">
+    <div class="mk-redes mb-3">
+      <a href="https://www.instagram.com/mago_kike_" target="_blank" rel="noopener" aria-label="Instagram">
+        <i class="bi bi-instagram"></i>
+      </a>
+      <a href="https://www.facebook.com/people/Mago-Kike/61555682714057/" target="_blank" rel="noopener" aria-label="Facebook">
+        <i class="bi bi-facebook"></i>
+      </a>
+      <a href="https://www.tiktok.com/@mago_kike_" target="_blank" rel="noopener" aria-label="TikTok">
+        <i class="bi bi-tiktok"></i>
+      </a>
+    </div>
     <p class="mb-1">© 2026 <strong>Mago Kike</strong> · El Salvador</p>
     <p style="font-size:12px;opacity:.5;">Hecho con amor y magia</p>
   </footer>

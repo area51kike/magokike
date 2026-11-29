@@ -1117,6 +1117,19 @@ body {
   .mk-lb-prev  { left: 4px; }
   .mk-lb-next  { right: 4px; }
 }
+/* === REDES SOCIALES (footer) === */
+.mk-redes { display: flex; justify-content: center; gap: 14px; }
+.mk-redes a {
+  width: 42px; height: 42px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(212,175,55,0.35); border-radius: 50%;
+  color: var(--dorado); font-size: 18px; text-decoration: none;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+.mk-redes a:hover { background: var(--dorado); color: var(--negro); transform: translateY(-2px); }
+
+/* === CÓDIGO DE PAÍS (teléfono) === */
+.mk-input-codigo { max-width: 78px; text-align: center; background: #f5f5f5 !important; }
 
 /* Cursor pointer en imágenes que abren lightbox */
 [data-lightbox] { cursor: zoom-in; }
