@@ -73,8 +73,15 @@ window.preseleccionarShow = preseleccionarShow;
   const minDate = new Date(today);
   minDate.setDate(today.getDate() + 2);
 
-  viewYear  = today.getFullYear();
-  viewMonth = today.getMonth();
+  // El calendario abre en el mes de la primera fecha reservable (hoy + 2 días)
+  viewYear  = minDate.getFullYear();
+  viewMonth = minDate.getMonth();
+  const minYear = viewYear, minMonth = viewMonth;
+
+  // Fecha local en formato YYYY-MM-DD (toISOString usa UTC y puede correr el día)
+  function fmtFecha(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
 
   function horaAMinutos(h) {
     const [time, period] = h.split(' ');
@@ -121,6 +128,11 @@ window.preseleccionarShow = preseleccionarShow;
   }
 
   function renderCal() {
+    const prev = document.getElementById('calPrev');
+    const antes = (viewYear < minYear) || (viewYear === minYear && viewMonth <= minMonth);
+    prev.disabled = antes;
+    prev.style.opacity = antes ? '0.3' : '';
+    prev.style.pointerEvents = antes ? 'none' : '';
     document.getElementById('calMes').textContent = MESES[viewMonth] + ' ' + viewYear;
     const grid = document.getElementById('calGrid');
     grid.innerHTML = '';
@@ -139,7 +151,7 @@ window.preseleccionarShow = preseleccionarShow;
       btn.appendChild(numSpan);
 
       const thisDate = new Date(viewYear, viewMonth, d);
-      const dateStr  = thisDate.toISOString().split('T')[0];
+      const dateStr  = fmtFecha(thisDate);
 
       if (thisDate < minDate) {
         btn.classList.add('disabled');
@@ -238,11 +250,12 @@ window.preseleccionarShow = preseleccionarShow;
     const el = document.getElementById(fieldId);
     el.classList.remove('mk-input-ok');
     el.classList.add('mk-input-error');
-    let hint = el.closest('.col-12, div').querySelector('.mk-field-hint');
+    const wrap = el.closest('.col-12') || el.parentElement;
+    let hint = wrap.querySelector('.mk-field-hint');
     if (!hint) {
       hint = document.createElement('small');
       hint.className = 'mk-field-hint';
-      el.parentElement.appendChild(hint);
+      wrap.appendChild(hint);
     }
     hint.textContent = msg;
     hint.style.cssText = 'color:#e74c3c;font-size:11px;display:block;margin-top:4px;';
@@ -250,14 +263,14 @@ window.preseleccionarShow = preseleccionarShow;
   function clearFieldError(fieldId) {
     const el = document.getElementById(fieldId);
     el.classList.remove('mk-input-error');
-    const hint = el.parentElement.querySelector('.mk-field-hint');
+    const hint = (el.closest('.col-12') || el.parentElement).querySelector('.mk-field-hint');
     if (hint) hint.style.display = 'none';
   }
   function setFieldOk(fieldId) {
     const el = document.getElementById(fieldId);
     el.classList.remove('mk-input-error');
     el.classList.add('mk-input-ok');
-    const hint = el.parentElement.querySelector('.mk-field-hint');
+    const hint = (el.closest('.col-12') || el.parentElement).querySelector('.mk-field-hint');
     if (hint) hint.style.display = 'none';
   }
   function validarNombre() {
@@ -276,10 +289,91 @@ window.preseleccionarShow = preseleccionarShow;
     if (!ok)  { setFieldError('rEmail', 'Formato inválido. Ej: maria@gmail.com'); return false; }
     setFieldOk('rEmail'); return true;
   }
+  // ---- Teléfono: país según código, y dígitos exactos por país ----
+  // código: [nombre, dígitos del número nacional]
+  const PAISES = {
+    '1':['EE.UU. / Canadá',10],'7':['Rusia / Kazajistán',10],
+    '20':['Egipto',10],'27':['Sudáfrica',9],'30':['Grecia',10],'31':['Países Bajos',9],
+    '32':['Bélgica',9],'33':['Francia',9],'34':['España',9],'39':['Italia',10],
+    '41':['Suiza',9],'43':['Austria',10],'44':['Reino Unido',10],'45':['Dinamarca',8],
+    '46':['Suecia',9],'47':['Noruega',8],'48':['Polonia',9],'49':['Alemania',11],
+    '51':['Perú',9],'52':['México',10],'53':['Cuba',8],'54':['Argentina',10],
+    '55':['Brasil',11],'56':['Chile',9],'57':['Colombia',10],'58':['Venezuela',10],
+    '61':['Australia',9],'81':['Japón',10],'82':['Corea del Sur',10],'86':['China',11],
+    '91':['India',10],'351':['Portugal',9],'353':['Irlanda',9],
+    '501':['Belice',7],'502':['Guatemala',8],'503':['El Salvador',8],'504':['Honduras',8],
+    '505':['Nicaragua',8],'506':['Costa Rica',8],'507':['Panamá',8],'509':['Haití',8],
+    '591':['Bolivia',8],'593':['Ecuador',9],'595':['Paraguay',9],'598':['Uruguay',8]
+  };
+
+  const inCodigo = document.getElementById('rCodigo');
+  const inTel    = document.getElementById('rTelefono');
+  const hintTel  = document.getElementById('rTelHint');
+
+  function buscarPais() {
+    const cod = inCodigo.value.replace(/\D/g, '');
+    for (let n = Math.min(3, cod.length); n >= 1; n--) {
+      const k = cod.slice(0, n);
+      if (PAISES[k]) return { cod: k, nombre: PAISES[k][0], digitos: PAISES[k][1] };
+    }
+    return null;
+  }
+
+  function actualizarHintTel() {
+    const cod = inCodigo.value.replace(/\D/g, '');
+    const p = buscarPais();
+    hintTel.style.color = 'var(--gris)';
+    if (!cod) {
+      hintTel.textContent = 'Escribe el código de país (ej. 503)';
+    } else if (p) {
+      hintTel.textContent = p.nombre + ' · ' + p.digitos + ' dígitos';
+      inTel.maxLength = p.digitos + 2;
+      inTel.placeholder = p.digitos === 8 ? '7000 0000' : 'X'.repeat(p.digitos);
+    } else {
+      hintTel.textContent = 'País no listado · de 6 a 15 dígitos';
+      inTel.maxLength = 15;
+      inTel.placeholder = 'Número';
+    }
+  }
+
+  // Siempre muestra el "+" y solo deja números en el código
+  inCodigo.addEventListener('input', () => {
+    const d = inCodigo.value.replace(/\D/g, '').slice(0, 4);
+    inCodigo.value = '+' + d;
+    actualizarHintTel();
+    clearFieldError('rTelefono');
+  });
+  inCodigo.addEventListener('focus', () => { if (!inCodigo.value) inCodigo.value = '+'; });
+
+  // El "+" es fijo: no se puede borrar ni colocar el cursor antes de él
+  inCodigo.addEventListener('keydown', (e) => {
+    const ini = inCodigo.selectionStart, fin = inCodigo.selectionEnd;
+    if (e.key === 'Backspace' && ini === fin && ini <= 1) e.preventDefault();
+    if (e.key === 'Delete'    && ini === 0 && fin === 0)  e.preventDefault();
+    if (e.key === 'Home') { e.preventDefault(); inCodigo.setSelectionRange(1, 1); }
+  });
+  const fijarCursor = () => {
+    if (inCodigo.selectionStart === 0 && inCodigo.selectionEnd === 0) inCodigo.setSelectionRange(1, 1);
+  };
+  inCodigo.addEventListener('click', fijarCursor);
+  inCodigo.addEventListener('keyup', fijarCursor);
+  actualizarHintTel();
+
   function validarTelefono() {
-    const val = document.getElementById('rTelefono').value.replace(/\D/g, '');
-    if (!val)             { setFieldError('rTelefono', 'Por favor ingresa tu teléfono.'); return false; }
-    if (val.length !== 8) { setFieldError('rTelefono', 'Deben ser exactamente 8 dígitos.'); return false; }
+    const cod = inCodigo.value.replace(/\D/g, '');
+    const val = inTel.value.replace(/\D/g, '');
+    const p = buscarPais();
+    if (!cod) { setFieldError('rTelefono', 'Escribe el código de país.'); return false; }
+    if (!val) { setFieldError('rTelefono', 'Por favor ingresa tu teléfono.'); return false; }
+    if (p) {
+      if (val.length !== p.digitos) {
+        setFieldError('rTelefono', p.nombre + ' necesita exactamente ' + p.digitos + ' dígitos.');
+        return false;
+      }
+    } else if (val.length < 6 || val.length > 15) {
+      setFieldError('rTelefono', 'El número debe tener entre 6 y 15 dígitos.');
+      return false;
+    }
     setFieldOk('rTelefono'); return true;
   }
 
@@ -302,7 +396,7 @@ window.preseleccionarShow = preseleccionarShow;
 
     const nombre   = document.getElementById('rNombre').value.trim();
     const email    = document.getElementById('rEmail').value.trim();
-    const telefono = '+503' + document.getElementById('rTelefono').value.replace(/\D/g, '').slice(0, 8);
+    const telefono = '+' + inCodigo.value.replace(/\D/g, '') + inTel.value.replace(/\D/g, '');
     const tipoEl   = document.getElementById('tipoShow');
     const durEl    = document.getElementById('duracion');
     const tipo     = tipoEl.value;
@@ -337,6 +431,7 @@ window.preseleccionarShow = preseleccionarShow;
       document.getElementById('rNombre').value   = '';
       document.getElementById('rEmail').value    = '';
       document.getElementById('rTelefono').value = '';
+      actualizarHintTel();
       mostrarExito(nombre.split(' ')[0]);
     } catch (err) {
       console.error('Error enviando reserva:', err);
@@ -386,6 +481,7 @@ window.preseleccionarShow = preseleccionarShow;
   }
 
   document.getElementById('calPrev').addEventListener('click', () => {
+    if (viewYear === minYear && viewMonth <= minMonth) return;
     viewMonth--;
     if (viewMonth < 0) { viewMonth = 11; viewYear--; }
     renderCal();
@@ -403,7 +499,8 @@ window.preseleccionarShow = preseleccionarShow;
     });
   }
 
-  cargarFechasOcupadas();
+  renderCal();            // se pinta ya, sin esperar a Firestore
+  cargarFechasOcupadas(); // luego marca las fechas ocupadas
 })();
 
 /* ============================================================
