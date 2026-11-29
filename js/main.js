@@ -2,8 +2,12 @@
 // MAGO KIKE — main.js
 // ============================================================
 
-const SUPABASE_URL = 'https://lopzmdwdkpebaxvwciwc.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_T1ebtti-F2piq1_5BFs-fg_8xgqvUyL';
+import { db } from './firebase.js';
+import {
+  collection, getDocs, addDoc, query, where, serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { notificar, urlSitio } from './notificar.js';
+import { EMAILJS } from './firebase-config.js';
 
 // --- Navbar: sombra al hacer scroll ---
 window.addEventListener('scroll', () => {
@@ -42,6 +46,8 @@ function preseleccionarShow(tipo) {
     }
   }, 600);
 }
+// main.js es un módulo: se expone para los onclick del HTML
+window.preseleccionarShow = preseleccionarShow;
 
 /* ============================================================
    CALENDARIO DE RESERVA
@@ -80,16 +86,10 @@ function preseleccionarShow(tipo) {
 
   async function cargarFechasOcupadas() {
     try {
-      const res = await fetch(
-        SUPABASE_URL + '/rest/v1/reservas?or=(estado.eq.confirmado,estado.eq.confirmado_mago)&select=fecha,hora_inicio,duracion',
-        {
-          headers: {
-            'apikey': SUPABASE_KEY,
-            'Authorization': 'Bearer ' + SUPABASE_KEY
-          }
-        }
-      );
-      const data = await res.json();
+      // "ocupados" guarda solo fecha/hora/duración de las reservas confirmadas
+      // (sin datos personales), así puede leerse públicamente.
+      const snap = await getDocs(collection(db, 'ocupados'));
+      const data = snap.docs.map(d => d.data());
 
       data.forEach(r => {
         const inicioMin      = horaAMinutos(r.hora_inicio);
@@ -313,40 +313,36 @@ function preseleccionarShow(tipo) {
     btn.textContent = 'Enviando...';
 
     try {
-      const res = await fetch(SUPABASE_URL + '/rest/v1/reservas', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_KEY
-        },
-        body: JSON.stringify({
-          nombre, email, telefono,
-          fecha: selectedDate,
-          hora_inicio: selectedHora,
-          tipo_show: tipo,
-          duracion,
-          precio_total: 0,
-          anticipo: 0,
-          estado: 'pendiente'
-        })
+      const ref = await addDoc(collection(db, 'reservas'), {
+        nombre, email, telefono,
+        fecha: selectedDate,
+        hora_inicio: selectedHora,
+        tipo_show: tipo,
+        duracion,
+        precio_total: 0,
+        anticipo: 0,
+        estado: 'pendiente',
+        creado_at: serverTimestamp()
       });
 
-      if (res.ok || res.status === 201) {
-        document.getElementById('rNombre').value   = '';
-        document.getElementById('rEmail').value    = '';
-        document.getElementById('rTelefono').value = '';
-        mostrarExito(nombre.split(' ')[0]);
-      } else {
-        btn.disabled    = false;
-        btn.textContent = 'Enviar solicitud de reserva';
-        alert('Hubo un error al enviar. Intenta de nuevo.');
-      }
+      await notificar(EMAILJS.templateReserva, {
+        nombre, email, telefono,
+        fecha: selectedDate,
+        hora_inicio: selectedHora,
+        tipo_show: tipo === 'cerca' ? 'Magia de cerca' : 'Show escénico',
+        duracion,
+        link_confirmar: urlSitio('confirmar.html?id=' + ref.id)
+      });
+
+      document.getElementById('rNombre').value   = '';
+      document.getElementById('rEmail').value    = '';
+      document.getElementById('rTelefono').value = '';
+      mostrarExito(nombre.split(' ')[0]);
     } catch (err) {
       console.error('Error enviando reserva:', err);
       btn.disabled    = false;
       btn.textContent = 'Enviar solicitud de reserva';
-      alert('Hubo un error de conexión.');
+      alert('Hubo un error al enviar. Intenta de nuevo.');
     }
   });
 
@@ -411,23 +407,19 @@ function preseleccionarShow(tipo) {
 })();
 
 /* ============================================================
-   TESTIMONIOS — Supabase
+   TESTIMONIOS — Firestore
    ============================================================ */
 (function () {
 
-  const HEADERS = {
-    'Content-Type': 'application/json',
-    'apikey': SUPABASE_KEY,
-    'Authorization': 'Bearer ' + SUPABASE_KEY
-  };
-
    async function cargarTestimonios() {
     try {
-      const res  = await fetch(
-        SUPABASE_URL + '/rest/v1/testimonios?aprobado=eq.true&order=creado_at.desc',
-        { headers: HEADERS }
+      const snap = await getDocs(
+        query(collection(db, 'testimonios'), where('aprobado', '==', true))
       );
-      const data = await res.json();
+      // Orden por fecha en el navegador (evita tener que crear un índice compuesto)
+      const data = snap.docs
+        .map(d => d.data())
+        .sort((a, b) => (b.creado_at?.toMillis?.() || 0) - (a.creado_at?.toMillis?.() || 0));
       const grid      = document.getElementById('testimoniosGrid');
       const cargando  = document.getElementById('testimoniosCargando');
       const pagWrap   = document.getElementById('testimoniosPagination');
@@ -556,10 +548,10 @@ function preseleccionarShow(tipo) {
   }
 
   function validarTCiudad() {
-  const val = document.getElementById('tCiudad').value;
-  if (!val) { setTError('tCiudad', 'Por favor selecciona tu departamento.'); return false; }
-  clearTError('tCiudad'); return true;
-}
+    const val = document.getElementById('tCiudad').value;
+    if (!val) { setTError('tCiudad', 'Por favor selecciona tu departamento.'); return false; }
+    clearTError('tCiudad'); return true;
+  }
 
   function validarTMensaje() {
     const val = document.getElementById('tMensaje').value.trim();
@@ -577,16 +569,16 @@ function preseleccionarShow(tipo) {
   }
 
   document.getElementById('tNombre').addEventListener('blur', validarTNombre);
-document.getElementById('tCiudad').addEventListener('change', validarTCiudad);
-document.getElementById('tMensaje').addEventListener('blur', validarTMensaje);
+  document.getElementById('tCiudad').addEventListener('change', validarTCiudad);
+  document.getElementById('tMensaje').addEventListener('blur', validarTMensaje);
 
-['tNombre','tMensaje'].forEach(id =>
-  document.getElementById(id).addEventListener('input', () => {
-    document.getElementById(id).classList.remove('mk-input-error');
-    const hint = document.getElementById(id).parentElement.querySelector('.mk-t-hint');
-    if (hint) hint.style.display = 'none';
-  })
-);
+  ['tNombre','tMensaje'].forEach(id =>
+    document.getElementById(id).addEventListener('input', () => {
+      document.getElementById(id).classList.remove('mk-input-error');
+      const hint = document.getElementById(id).parentElement.querySelector('.mk-t-hint');
+      if (hint) hint.style.display = 'none';
+    })
+  );
 
   document.getElementById('btnEnviarTestimonio').addEventListener('click', async () => {
     const okNombre    = validarTNombre();
@@ -606,25 +598,26 @@ document.getElementById('tMensaje').addEventListener('blur', validarTMensaje);
     btn.textContent = 'Enviando...';
 
     try {
-      const res = await fetch(SUPABASE_URL + '/rest/v1/testimonios', {
-        method: 'POST',
-        headers: HEADERS,
-        body: JSON.stringify({
-          nombre, tipo_evento: evento, ciudad, mensaje, calificacion: estrellas
-        })
+      const ref = await addDoc(collection(db, 'testimonios'), {
+        nombre, tipo_evento: evento, ciudad, mensaje,
+        calificacion: estrellas,
+        aprobado: false,
+        creado_at: serverTimestamp()
       });
 
-      if (res.ok || res.status === 201) {
-        mostrarExitoTestimonio(nombre.split(' ')[0]);
-      } else {
-        btn.disabled    = false;
-        btn.textContent = 'Enviar testimonio';
-        setTError('tMensaje', 'Hubo un error al enviar. Intenta de nuevo.');
-      }
+      await notificar(EMAILJS.templateTestimonio, {
+        nombre, tipo_evento: evento, ciudad, mensaje,
+        calificacion: '★'.repeat(estrellas),
+        link_aprobar:  urlSitio(`gestionar-testimonio.html?id=${ref.id}&accion=aprobar`),
+        link_rechazar: urlSitio(`gestionar-testimonio.html?id=${ref.id}&accion=rechazar`)
+      });
+
+      mostrarExitoTestimonio(nombre.split(' ')[0]);
     } catch (err) {
       console.error('Error enviando testimonio:', err);
       btn.disabled    = false;
       btn.textContent = 'Enviar testimonio';
+      setTError('tMensaje', 'Hubo un error al enviar. Intenta de nuevo.');
     }
   });
 

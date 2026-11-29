@@ -1,0 +1,11 @@
+{
+  "name": "magokike-migracion",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrar": "node migrar.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  }
+}

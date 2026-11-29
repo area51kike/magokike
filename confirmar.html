@@ -137,9 +137,12 @@
 
   <p class="mk-footer">© 2026 Mago Kike · El Salvador</p>
 
-  <script>
-    const SUPABASE_FUNCTION_URL = 'https://lopzmdwdkpebaxvwciwc.supabase.co/functions/v1/confirmar-reserva';
-    const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvcHptZHdka3BlYmF4dndjaXdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3MTYzNjEsImV4cCI6MjA5NjI5MjM2MX0.n-KhXSGaMINWxo7yh5HZyNZevA7lCvKV65QhROGopkI';
+  <script type="module">
+    import { db } from './js/firebase.js';
+    import { conAdmin, ESTILO_LOGIN } from './js/admin.js';
+    import { doc, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    document.head.insertAdjacentHTML('beforeend', `<style>${ESTILO_LOGIN}</style>`);
 
     function limpiarTelefono(tel) {
       let digits = tel.replace(/\D/g, '');
@@ -149,29 +152,31 @@
       return digits;
     }
 
+    const params    = new URLSearchParams(window.location.search);
+    const id        = params.get('id');
+    const contenido = document.getElementById('contenido');
+
+    if (!id) {
+      contenido.innerHTML = '<p class="mk-error">ID de reserva no encontrado.</p>';
+    } else {
+      conAdmin(contenido, confirmar);
+    }
+
     async function confirmar() {
-      const params = new URLSearchParams(window.location.search);
-      const id = params.get('id');
-      const contenido = document.getElementById('contenido');
-
-      if (!id) {
-        contenido.innerHTML = '<p class="mk-error">ID de reserva no encontrado.</p>';
-        return;
-      }
-
       try {
-        const res = await fetch(`${SUPABASE_FUNCTION_URL}?id=${id}`, {
-          headers: {
-            'Authorization': `Bearer ${ANON_KEY}`,
-            'apikey': ANON_KEY
-          }
-        });
-        const data = await res.json();
+        const reservaRef = doc(db, 'reservas', id);
+        const ocupadoRef = doc(db, 'ocupados', id);
 
-        if (!res.ok || data.error) {
-          contenido.innerHTML = '<p class="mk-error">Esta reserva ya fue confirmada anteriormente.</p>';
-          return;
-        }
+        // Cambia el estado y bloquea el horario en el calendario en un solo paso
+        const { data, yaEstaba } = await runTransaction(db, async (tx) => {
+          const snap = await tx.get(reservaRef);
+          if (!snap.exists()) throw new Error('no-existe');
+          const r = snap.data();
+          const yaEstaba = r.estado === 'confirmado' || r.estado === 'confirmado_mago';
+          if (!yaEstaba) tx.update(reservaRef, { estado: 'confirmado_mago' });
+          tx.set(ocupadoRef, { fecha: r.fecha, hora_inicio: r.hora_inicio, duracion: r.duracion });
+          return { data: r, yaEstaba };
+        });
 
         const { nombre, fecha, hora_inicio, tipo_show, duracion, telefono } = data;
         const [y, m, d] = fecha.split('-');
@@ -181,7 +186,7 @@
         const tipoFmt = tipo_show === 'cerca' ? 'Magia de cerca' : 'Show escénico';
 
         const tel = limpiarTelefono(telefono || '');
-       const notaEscenico = tipo_show === 'escenico'
+        const notaEscenico = tipo_show === 'escenico'
           ? `\n\nNota: Te recomiendo programar el show después de que los invitados hayan comido, así el espectáculo fluye sin interrupciones.`
           : '';
 
@@ -196,12 +201,12 @@
 
         contenido.innerHTML = `
           <div class="mk-simbolo">✦</div>
-          <h1>Reserva confirmada</h1>
+          <h1>${yaEstaba ? 'Ya estaba confirmada' : 'Reserva confirmada'}</h1>
           <div class="mk-divider"></div>
           <p class="mk-info">
             La reserva de <strong>${nombre}</strong><br/>
             para el <strong>${fechaFmt}</strong><br/>
-            ha sido marcada como confirmada.
+            ${yaEstaba ? 'ya había sido confirmada anteriormente.' : 'ha sido marcada como confirmada.'}
           </p>
           <div class="mk-detalle">
             <strong>Show</strong> &nbsp;·&nbsp; ${tipoFmt}<br/>
@@ -214,11 +219,12 @@
         `;
 
       } catch (err) {
-        contenido.innerHTML = '<p class="mk-error">Error de conexión. Intenta de nuevo.</p>';
+        console.error(err);
+        contenido.innerHTML = err.message === 'no-existe'
+          ? '<p class="mk-error">Esta reserva no existe.</p>'
+          : '<p class="mk-error">Error de conexión. Intenta de nuevo.</p>';
       }
     }
-
-    confirmar();
   </script>
 </body>
 </html>

@@ -15,6 +15,7 @@
     h1 { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 600; color: var(--negro); margin-bottom: 16px; }
     .mk-divider { width: 40px; height: 1px; background: var(--dorado); margin: 0 auto 24px; }
     .mk-info { font-size: 15px; color: var(--gris); line-height: 1.8; }
+    .mk-error { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; color: #c0392b; }
     .mk-loading { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; color: var(--gris); font-style: italic; }
     .mk-footer { margin-top: 48px; font-size: 11px; color: #bbb; letter-spacing: 0.15em; text-transform: uppercase; }
     @media (max-width: 480px) { .mk-card { padding: 40px 24px; } }
@@ -26,44 +27,51 @@
     <p class="mk-loading">Procesando...</p>
   </div>
   <p class="mk-footer">© 2026 Mago Kike · El Salvador</p>
-  <script>
-    const SUPABASE_FUNCTION_URL = 'https://lopzmdwdkpebaxvwciwc.supabase.co/functions/v1/gestionar-testimonio';
-    const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvcHptZHdka3BlYmF4dndjaXdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3MTYzNjEsImV4cCI6MjA5NjI5MjM2MX0.n-KhXSGaMINWxo7yh5HZyNZevA7lCvKV65QhROGopkI';
+  <script type="module">
+    import { db } from './js/firebase.js';
+    import { conAdmin, ESTILO_LOGIN } from './js/admin.js';
+    import { doc, getDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    document.head.insertAdjacentHTML('beforeend', `<style>${ESTILO_LOGIN}</style>`);
+
+    const params    = new URLSearchParams(window.location.search);
+    const id        = params.get('id');
+    const accion    = params.get('accion');
+    const contenido = document.getElementById('contenido');
+
+    if (!id || !['aprobar', 'rechazar'].includes(accion)) {
+      contenido.innerHTML = '<p class="mk-error">Parámetros inválidos.</p>';
+    } else {
+      conAdmin(contenido, gestionar);
+    }
 
     async function gestionar() {
-      const params = new URLSearchParams(window.location.search);
-      const id     = params.get('id');
-      const accion = params.get('accion');
-      const contenido = document.getElementById('contenido');
-
-      if (!id || !accion) {
-        contenido.innerHTML = '<p style="color:#c0392b;font-family:serif;">Parámetros inválidos.</p>';
-        return;
-      }
-
       const aprobado    = accion === 'aprobar';
       const titulo      = aprobado ? 'Testimonio aprobado' : 'Testimonio rechazado';
       const descripcion = aprobado
         ? 'El testimonio fue publicado y ya es visible en tu sitio.'
         : 'El testimonio fue rechazado y no será publicado.';
 
-      contenido.innerHTML = `
-        <div class="mk-simbolo">✦</div>
-        <h1>${titulo}</h1>
-        <div class="mk-divider"></div>
-        <p class="mk-info">${descripcion}</p>
-      `;
-
       try {
-        await fetch(`${SUPABASE_FUNCTION_URL}?id=${id}&accion=${accion}`, {
-          headers: { 'Authorization': `Bearer ${ANON_KEY}`, 'apikey': ANON_KEY }
-        });
+        const ref  = doc(db, 'testimonios', id);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          contenido.innerHTML = '<p class="mk-error">Este testimonio no existe.</p>';
+          return;
+        }
+        await updateDoc(ref, { aprobado });
+
+        contenido.innerHTML = `
+          <div class="mk-simbolo">✦</div>
+          <h1>${titulo}</h1>
+          <div class="mk-divider"></div>
+          <p class="mk-info">${descripcion}</p>
+        `;
       } catch (err) {
         console.error(err);
+        contenido.innerHTML = '<p class="mk-error">Error de conexión. Intenta de nuevo.</p>';
       }
     }
-
-    gestionar();
   </script>
 </body>
 </html>
