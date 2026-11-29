@@ -1,6 +1,6 @@
 // Login de administrador con Google para confirmar.html y gestionar-testimonio.html
 import { app } from './firebase.js';
-import { ADMIN_EMAIL } from './firebase-config.js';
+import { ADMIN_EMAILS } from './firebase-config.js';
 import {
   getAuth, onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -29,7 +29,7 @@ export function conAdmin(contenido, accion) {
       });
       return;
     }
-    if (user.email !== ADMIN_EMAIL) {
+        if (!ADMIN_EMAILS.includes(user.email)) {
       contenido.innerHTML = `
         <p class="mk-error">La cuenta ${user.email} no tiene permiso.</p>
         <button class="mk-btn-login" id="btnSalir" style="margin-top:24px">Cambiar de cuenta</button>`;

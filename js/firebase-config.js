@@ -15,7 +15,7 @@ export const FIREBASE_CONFIG = {
 
 // Correo de Google con el que vas a confirmar reservas y aprobar testimonios.
 // Debe ser EL MISMO que pongas en firestore.rules.
-export const ADMIN_EMAIL = 'magiciankike@gmail.com';
+export const ADMIN_EMAILS = ['magiciankike@gmail.com', 'jacobodavid831@gmail.com'];
 
 // Avisos por correo con EmailJS (opcional).
 // Si dejas publicKey vacío, simplemente no se envían correos.
