@@ -20,8 +20,8 @@ export const ADMIN_EMAILS = ['magiciankike@gmail.com', 'jacobodavid831@gmail.com
 // Avisos por correo con EmailJS (opcional).
 // Si dejas publicKey vacío, simplemente no se envían correos.
 export const EMAILJS = {
-  publicKey:          '',
-  serviceId:          '',
-  templateReserva:    '',
-  templateTestimonio: ''
+  publicKey:          'Ki7psYt2kjxWOOpAe',
+  serviceId:          'service_e6j6ktm',
+  templateReserva:    'template_7fkmn6k',
+  templateTestimonio: 'template_vskf6en'
 };
