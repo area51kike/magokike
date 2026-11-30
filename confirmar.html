@@ -145,6 +145,8 @@
     document.head.insertAdjacentHTML('beforeend', `<style>${ESTILO_LOGIN}</style>`);
 
     function limpiarTelefono(tel) {
+      // Formato internacional (+código y número): solo se quitan los símbolos
+      if (tel.trim().startsWith('+')) return tel.replace(/\D/g, '');
       let digits = tel.replace(/\D/g, '');
       if (digits.startsWith('503') && digits.length === 11) return digits;
       if (digits.startsWith('0')) digits = digits.slice(1);
@@ -186,16 +188,22 @@
         const tipoFmt = tipo_show === 'cerca' ? 'Magia de cerca' : 'Show escénico';
 
         const tel = limpiarTelefono(telefono || '');
-        const notaEscenico = tipo_show === 'escenico'
-          ? `\n\nNota: Te recomiendo programar el show después de que los invitados hayan comido, así el espectáculo fluye sin interrupciones.`
+        const primerNombre = (nombre || '').trim().split(/\s+/)[0];
+        const esEscenico = tipo_show === 'escenico';
+        const notaEscenico = esEscenico
+          ? `\n\n💡 Un consejo: lo ideal es programar el show después de que los invitados hayan comido, así el espectáculo fluye sin interrupciones.`
           : '';
 
         const msg = encodeURIComponent(
-          `Hola ${nombre}, confirmo tu reserva con Mago Kike.\n\n` +
-          `📅 ${fechaFmt} · ${hora_inicio}\n` +
-          `🎩 ${tipoFmt} · ${duracion} min` +
+          `¡Hola ${primerNombre}! ✨ Soy Kike, de Mago Kike.\n\n` +
+          `Con mucho gusto te confirmo tu reserva:\n\n` +
+          `📅 Fecha: ${fechaFmt}\n` +
+          `🕑 Hora: ${hora_inicio}\n` +
+          `🎩 Show: ${tipoFmt}\n` +
+          `⏱ Duración: ${duracion} minutos` +
           `${notaEscenico}\n\n` +
-          `Escríbeme cuando quieras para coordinar todo. ¡Va a ser un show increíble!`
+          `Para dejar todo listo, ¿me compartes por favor la dirección o el lugar del evento y cuántas personas asistirán?\n\n` +
+          `Cualquier duda, escríbeme por aquí. ¡Estoy seguro de que será un momento inolvidable! 🪄`
         );
         const whatsappURL = `https://wa.me/${tel}?text=${msg}`;
 
