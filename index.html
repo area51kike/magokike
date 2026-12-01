@@ -33,6 +33,19 @@
   <!-- Estilos propios -->
   <link rel="stylesheet" href="css/styles.css" />
 </head>
+<img id="mk-varita" src="mouse/varita4.png" alt="" aria-hidden="true">
+<script>
+  (function () {
+    const varita = document.getElementById('mk-varita');
+    if (!varita || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    const offsetX = 0, offsetY = 0; // ajusta si la punta no está arriba a la izquierda
+    document.addEventListener('mousemove', e => {
+      varita.style.transform = `translate(${e.clientX - offsetX}px, ${e.clientY - offsetY}px)`;
+    });
+    document.addEventListener('mouseleave', () => varita.style.opacity = '0');
+    document.addEventListener('mouseenter', () => varita.style.opacity = '1');
+  })();
+</script>
 <body>
 
   <!-- NAVBAR -->
