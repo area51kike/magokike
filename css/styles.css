@@ -1133,3 +1133,18 @@ body {
 
 /* Cursor pointer en imágenes que abren lightbox */
 [data-lightbox] { cursor: zoom-in; }
+
+/* === CURSOR VARITA === */
+/* Imagen en /mouse/varita3.png (máx. 32x32 px recomendado; los navegadores ignoran >128px).
+   "0 0" = punto de clic en la esquina superior izquierda (la punta de la varita). */
+html, body, *, *::before, *::after,
+a, button, [role="button"], label, select, summary, .btn, [data-lightbox] {
+  cursor: url('../mouse/varita3.png') 0 0, auto !important;
+  cursor: image-set(url('../mouse/varita3.png') 2x) 0 0, auto !important;
+}
+
+/* Campos de texto conservan el cursor de escritura */
+input[type="text"], input[type="email"], input[type="tel"], input[type="number"],
+input[type="date"], input[type="password"], input[type="search"], textarea {
+  cursor: text !important;
+}
