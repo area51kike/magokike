@@ -1143,7 +1143,7 @@ body {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100px;          /* ← cambia el tamaño aquí */
+  width: 80px;          /* ← cambia el tamaño aquí */
   height: auto;
   pointer-events: none;
   z-index: 100000;
